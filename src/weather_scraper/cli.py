@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from typing import cast
 
@@ -39,21 +40,38 @@ log = logging.getLogger("weather_scraper")
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="weather-scraper",  # same name under `python -m weather_scraper`
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Settings (optional): OPEN_METEO_API_KEY, WEATHER_TIMEOUT, WEATHER_CACHE_TTL "
+        "in the environment or a .env file; durations in seconds. See .env.example.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {version(__package__)}")
     parser.add_argument("cities", nargs="*", help="city names; omit to use the predefined list")
     parser.add_argument("-i", "--interactive", action="store_true", help="prompt for city names")
     parser.add_argument(
-        "--sort", choices=list(SORT_COLUMNS), default="temperature", help="ranking metric"
+        "--sort",
+        choices=list(SORT_COLUMNS),
+        default="temperature",
+        help="ranking metric (default: temperature)",
     )
-    parser.add_argument("--ascending", action="store_true", help="rank lowest first")
     parser.add_argument(
-        "--min-temp", type=float, metavar="C", help="keep cities at least this warm"
+        "--ascending", action="store_true", help="rank lowest first (default: highest)"
     )
     parser.add_argument(
-        "--max-humidity", type=float, metavar="PCT", help="keep cities at most this humid"
+        "--min-temp", type=float, metavar="C", help="keep cities at least this warm (°C)"
     )
-    parser.add_argument("-o", "--output", type=Path, default=Path("output/weather_data.csv"))
+    parser.add_argument(
+        "--max-humidity", type=float, metavar="PCT", help="keep cities at most this humid (%%)"
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("output/weather_data.csv"),
+        metavar="CSV",
+        help="where to save the CSV; charts go next to it (default: %(default)s)",
+    )
     parser.add_argument("--no-charts", action="store_true", help="skip the PNG charts")
     return parser.parse_args(argv)
 

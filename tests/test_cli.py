@@ -104,3 +104,13 @@ def test_python_dash_m_entry_point(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     with pytest.raises(SystemExit) as exit_:
         runpy.run_module("weather_scraper", run_name="__main__")
     assert exit_.value.code == 0 and (tmp_path / "w.csv").exists()
+
+
+def test_help_and_version(capsys: pytest.CaptureFixture[str]) -> None:
+    for flag in ("--help", "--version"):
+        with pytest.raises(SystemExit) as exit_:
+            cli.main([flag])
+        assert exit_.value.code == 0
+    out = capsys.readouterr().out
+    assert "usage: weather-scraper" in out and "--min-temp" in out and "WEATHER_TIMEOUT" in out
+    assert out.strip().endswith("weather-scraper 0.1.0")

@@ -13,6 +13,7 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/) (or plain pip, see be
 
 ```bash
 uv sync
+uv run weather-scraper --help                           # all options
 uv run weather-scraper                                  # the 10 cities from the assignment
 uv run weather-scraper Lisbon "Buenos Aires" Nairobi    # any city, coordinates looked up by name
 uv run weather-scraper --interactive                    # type city names at a prompt
@@ -110,7 +111,7 @@ coldest, most and least humid, windiest).
 ## Checks
 
 ```bash
-uv run pytest --cov   # 52 tests, 100% line coverage (CI fails under 95%); HTTP calls are faked
+uv run pytest --cov   # 53 tests, 100% line coverage (CI fails under 95%); HTTP calls are faked
 uv run mypy        # strict mode
 uv run ruff check .
 ```
