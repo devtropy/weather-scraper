@@ -1,0 +1,11 @@
+Rank,City,Temperature (C),Temperature (F),Humidity (%),Wind Speed (m/s),Wind Speed (mph)
+1,Cape Town,31.1,88.0,42.0,5.67,12.7
+2,Mumbai,26.8,80.2,63.0,2.12,4.7
+2,Rio de Janeiro,26.8,80.2,77.0,4.29,9.6
+4,Sydney,18.4,65.1,85.0,2.03,4.5
+5,London,12.3,54.1,84.0,3.0,6.7
+6,Paris,11.8,53.2,80.0,3.44,7.7
+7,New York,8.1,46.6,65.0,2.67,6.0
+8,Tokyo,7.8,46.0,91.0,1.4,3.1
+9,Berlin,4.8,40.6,94.0,2.68,6.0
+10,Moscow,-3.5,25.7,92.0,1.57,3.5

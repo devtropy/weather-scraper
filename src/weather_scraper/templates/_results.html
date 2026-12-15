@@ -1,0 +1,22 @@
+{% if missing %}<p class="warn">No coordinates found for: {{ missing|join(", ") }}. Skipped.</p>{% endif %}
+{% if rows %}
+<div class="cards">
+  {% for label, value in summary.items() %}<div class="card"><b>{{ label }}</b>{{ value }}</div>{% endfor %}
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr>{% for c in columns %}<th class="{{ 'sorted' if c == sort_column }}">{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>{% for c in columns %}<td class="{{ 'sorted' if c == sort_column }}">{{ row[c] }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="actions"><a href="/weather.csv?{{ query }}" download>Download weather_data.csv</a></p>
+<div class="charts">
+  {% for m in metrics %}<img src="/charts/{{ m }}.png?{{ query }}" alt="{{ m }} by city" loading="lazy">{% endfor %}
+</div>
+{% else %}
+<p class="warn">No cities to show.</p>
+{% endif %}

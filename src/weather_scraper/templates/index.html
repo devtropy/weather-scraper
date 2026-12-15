@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather scraper</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#3b82f6; --warn:#b45309; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0b1220; --card:#111a2e; --fg:#e2e8f0; --muted:#94a3b8; --line:#1e293b; --warn:#fbbf24; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+    main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+    form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+    label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted); }
+    label.grow { flex: 1 1 280px; }
+    label.check { flex-direction:row; align-items:center; gap:6px; }
+    input[type=text], select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+    button { font:inherit; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+    .htmx-indicator { opacity:0; transition:opacity .2s; color:var(--muted); }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity:1; }
+    #results { margin-top: 20px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+    .card b { display:block; font-size:.8rem; color:var(--muted); font-weight:500; }
+    .table-wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+    table { border-collapse:collapse; width:100%; font-variant-numeric: tabular-nums; }
+    th, td { padding:8px 12px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+    th:nth-child(2), td:nth-child(2) { text-align:left; }
+    th { font-size:.8rem; color:var(--muted); font-weight:600; }
+    .sorted { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    tr:last-child td { border-bottom:0; }
+    .actions { margin: 12px 0 20px; }
+    .actions a { color: var(--accent); }
+    .warn { color: var(--warn); margin: 0 0 12px; }
+    .charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; }
+    .charts img { width:100%; height:auto; background:#fff; border-radius:10px; border:1px solid var(--line); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Weather scraper</h1>
+  <p class="sub">Current conditions from Open-Meteo. Leave the cities empty for the default list of 10.</p>
+
+  <!-- htmx: on page load, submit, or any select/checkbox change, GET /results with the form
+       values and swap the returned HTML fragment into #results. No client-side JS of our own. -->
+  <form hx-get="/results" hx-target="#results" hx-indicator="#loading"
+        hx-trigger="load, submit, change from:select, change from:input[type=checkbox]">
+    <label class="grow">Cities (comma-separated)
+      <input type="text" name="cities" placeholder="New York, Tokyo, Lisbon…" autocomplete="off">
+    </label>
+    <label>Rank by
+      <select name="sort">
+        {% for key in sort_keys %}<option value="{{ key }}">{{ key|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="ascending" value="true"> Lowest first</label>
+    <button type="submit">Fetch</button>
+    <span id="loading" class="htmx-indicator">Fetching…</span>
+  </form>
+
+  <section id="results" aria-live="polite"></section>
+</main>
+</body>
+</html>
