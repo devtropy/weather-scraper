@@ -54,7 +54,10 @@ uv run uvicorn weather_scraper.api:app --reload
 ![Web UI](docs/ui.png)
 
 The page is server-rendered with [htmx](https://htmx.org/): the form asks `/results` for an
-HTML fragment and swaps it in, so there is no JavaScript of our own and no build step.
+HTML fragment and swaps it in, so there is no JavaScript of our own and no build step. The
+city list starts with the assignment's 10; adding cities appends to it, the × on each city
+removes it, and "Reset to default" brings the 10 back. Names that can't be geocoded are
+reported and left out of the list.
 
 | Endpoint | Returns |
 |---|---|
@@ -107,7 +110,7 @@ coldest, most and least humid, windiest).
 ## Checks
 
 ```bash
-uv run pytest      # 35 tests; HTTP calls are faked, no network needed
+uv run pytest --cov   # 52 tests, 100% line coverage (CI fails under 95%); HTTP calls are faked
 uv run mypy        # strict mode
 uv run ruff check .
 ```

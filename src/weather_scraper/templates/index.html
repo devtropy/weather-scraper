@@ -21,6 +21,13 @@
     label.check { flex-direction:row; align-items:center; gap:6px; }
     input[type=text], input[type=number], select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
     button { font:inherit; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+    button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+    .city-list { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+    .chips { flex:1 1 100%; display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0; }
+    .chip { display:inline-flex; align-items:center; gap:4px; padding:2px 4px 2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); }
+    .chip button { padding:0 6px; background:transparent; color:var(--muted); font-size:1.1rem; line-height:1.4; }
+    .chip button:hover { color:var(--warn); }
+    .chips .empty { color:var(--muted); }
     .htmx-indicator { opacity:0; transition:opacity .2s; color:var(--muted); }
     .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity:1; }
     #results { margin-top: 20px; }
@@ -48,15 +55,13 @@
 <body>
 <main>
   <h1>Weather scraper</h1>
-  <p class="sub">Current conditions from Open-Meteo. Leave the cities empty for the default list of 10.</p>
+  <p class="sub">Current conditions from Open-Meteo. Add or remove cities; the list starts with the assignment's 10.</p>
 
   <!-- htmx: on page load, submit, or any select/checkbox change, GET /results with the form
        values and swap the returned HTML fragment into #results. No client-side JS of our own. -->
   <form hx-get="/results" hx-target="#results" hx-indicator="#loading"
         hx-trigger="load, submit, change from:select, change from:input[type=checkbox]">
-    <label class="grow">Cities (comma-separated)
-      <input type="text" name="cities" placeholder="New York, Tokyo, Lisbon…" autocomplete="off">
-    </label>
+    {% with oob = false %}{% include "_city_list.html" %}{% endwith %}
     <label>Rank by
       <select name="sort">
         {% for key in sort_keys %}<option value="{{ key }}">{{ key|capitalize }}</option>{% endfor %}
@@ -69,7 +74,7 @@
     <label>Max humidity (%)
       <input type="number" name="max_humidity" step="any" min="0" max="100" placeholder="any">
     </label>
-    <button type="submit">Fetch</button>
+    <button type="submit" class="secondary">Refresh</button>
     <span id="loading" class="htmx-indicator">Fetching…</span>
   </form>
 

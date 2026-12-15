@@ -30,6 +30,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from weather_scraper.cities import CITIES
 from weather_scraper.client import (
     WeatherAPIError,
     fetch_current_weather,
@@ -39,6 +40,7 @@ from weather_scraper.client import (
 from weather_scraper.config import get_settings
 from weather_scraper.plot import METRICS, render_png
 from weather_scraper.processing import (
+    CITY,
     COLUMNS,
     SORT_COLUMNS,
     SortKey,
@@ -51,6 +53,7 @@ from weather_scraper.processing import (
 CACHE_TTL = get_settings().cache_ttl
 CACHE_MAX_ENTRIES = 32
 MAX_CITIES = 25
+DEFAULT_NAMES = tuple(c["City"] for c in CITIES)
 
 app = FastAPI(title="Weather scraper", version="0.2.0")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -97,6 +100,14 @@ def parse_cities(raw: str) -> tuple[str, ...]:
     return names
 
 
+def edit_city_list(cities: str, add: str, remove: str, reset: bool) -> tuple[str, ...]:
+    """The UI's city list after one edit: back to the defaults, names appended, or one removed."""
+    if reset:
+        return DEFAULT_NAMES
+    names = parse_cities(f"{cities},{add}")  # appends, de-duplicates and enforces MAX_CITIES
+    return tuple(n for n in names if n.casefold() != remove.strip().casefold())
+
+
 def load(names: tuple[str, ...]) -> Snapshot:
     """Resolve, fetch and process the cities, served from cache while fresh."""
     key = tuple(n.casefold() for n in names)
@@ -121,43 +132,61 @@ def load(names: tuple[str, ...]) -> Snapshot:
 
 
 def ranked(
-    cities: str, sort: SortKey, ascending: bool, min_temp: str = "", max_humidity: str = ""
-) -> tuple[pd.DataFrame, list[str]]:
+    names: tuple[str, ...],
+    sort: SortKey,
+    ascending: bool,
+    min_temp: str = "",
+    max_humidity: str = "",
+) -> tuple[pd.DataFrame, Snapshot]:
     """Cached data for the city list, filtered, then ranked (the cache holds unfiltered rows)."""
-    snap = load(parse_cities(cities))
+    snap = load(names)
     df = filter_rows(
         snap.df, parse_number(min_temp, "min_temp"), parse_number(max_humidity, "max_humidity")
     )
-    return rank(df, by=sort, ascending=ascending), snap.missing
+    return rank(df, by=sort, ascending=ascending), snap
 
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request, "index.html", {"sort_keys": list(SORT_COLUMNS), "metrics": list(METRICS)}
-    )
+    context = {"sort_keys": list(SORT_COLUMNS), "metrics": list(METRICS), "names": DEFAULT_NAMES}
+    return templates.TemplateResponse(request, "index.html", context)
 
 
 @app.get("/results", response_class=HTMLResponse)
 def results(
     request: Request,
     cities: CitiesParam = "",
+    add: Annotated[str, Query(description="comma-separated names to append")] = "",
+    remove: Annotated[str, Query(description="one name to drop from the list")] = "",
+    reset: bool = False,
     sort: SortKey = "temperature",
     ascending: bool = False,
     min_temp: MinTempParam = "",
     max_humidity: MaxHumidityParam = "",
 ) -> HTMLResponse:
-    """The htmx fragment: summary, table, charts and CSV link for the current form values."""
+    """The htmx fragment for the current form: the edited city list, plus summary, table,
+    charts and download links.
+
+    Unlike the data endpoints, an empty `cities` here means an empty list, not the defaults:
+    the page always sends its list explicitly, so removing every city must show nothing.
+    """
     try:
-        df, missing = ranked(cities, sort, ascending, min_temp, max_humidity)
+        names = edit_city_list(cities, add, remove, reset)
+        if not names:
+            context = {"names": (), "rows": [], "empty_list": True}
+            return templates.TemplateResponse(request, "_results.html", context)
+        df, snap = ranked(names, sort, ascending, min_temp, max_humidity)
     except HTTPException as exc:
         return templates.TemplateResponse(
             request, "_error.html", {"message": exc.detail}, status_code=200
         )
+    # The list shown back keeps only names that resolved, in the spelling the API returned
+    # ("lisbon" -> "Lisbon"); unknown ones are reported once and dropped.
+    names = tuple(dict.fromkeys(snap.df[CITY].astype(str)))
     # Same parameters for the CSV link and the chart images, so they show what the table shows.
     query = urlencode(
         {
-            "cities": cities,
+            "cities": ",".join(names),
             "sort": sort,
             "ascending": str(ascending).lower(),
             "min_temp": min_temp,
@@ -165,9 +194,10 @@ def results(
         }
     )
     context = {
+        "names": names,
         "columns": ["Rank", *COLUMNS],
         "rows": df.to_dict("records"),
-        "missing": missing,
+        "missing": snap.missing,
         "summary": summary(df) if not df.empty else {},
         "metrics": list(METRICS),
         "query": query,
@@ -184,7 +214,7 @@ def weather(
     min_temp: MinTempParam = "",
     max_humidity: MaxHumidityParam = "",
 ) -> list[dict[str, Any]]:
-    df, _ = ranked(cities, sort, ascending, min_temp, max_humidity)
+    df, _ = ranked(parse_cities(cities), sort, ascending, min_temp, max_humidity)
     return cast(list[dict[str, Any]], df.to_dict("records"))  # column labels are all str
 
 
@@ -196,7 +226,7 @@ def weather_csv(
     min_temp: MinTempParam = "",
     max_humidity: MaxHumidityParam = "",
 ) -> Response:
-    df, _ = ranked(cities, sort, ascending, min_temp, max_humidity)
+    df, _ = ranked(parse_cities(cities), sort, ascending, min_temp, max_humidity)
     return Response(
         content=df.to_csv(index=False),
         media_type="text/csv",
@@ -216,7 +246,7 @@ def chart(
     if metric not in METRICS:
         raise HTTPException(404, f"unknown metric {metric!r}; use one of {sorted(METRICS)}")
     # The chart sorts its own bars, so the ranking parameters don't matter here.
-    df, _ = ranked(cities, "temperature", False, min_temp, max_humidity)
+    df, _ = ranked(parse_cities(cities), "temperature", False, min_temp, max_humidity)
     if df.empty:
         raise HTTPException(404, "no cities to plot")
     headers = {"Content-Disposition": f'attachment; filename="{metric}.png"'} if download else None

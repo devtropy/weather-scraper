@@ -111,3 +111,8 @@ def test_resolve_collects_missing_names() -> None:
 
 def test_resolve_defaults_to_predefined_list() -> None:
     assert resolve_cities([], FakeSession({})).cities == list(CITIES)  # type: ignore[arg-type]
+
+
+def test_response_without_current_block_fails_loudly() -> None:
+    with pytest.raises(WeatherAPIError, match="has no 'current'"):
+        fetch_current_weather([CITIES[0]], FakeSession({"current_units": {}}))  # type: ignore[arg-type]

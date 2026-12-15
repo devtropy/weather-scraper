@@ -1,3 +1,4 @@
+{% with oob = true %}{% include "_city_list.html" %}{% endwith %}
 {% if missing %}<p class="warn">No coordinates found for: {{ missing|join(", ") }}. Skipped.</p>{% endif %}
 {% if rows %}
 <div class="cards">
@@ -23,5 +24,5 @@
   {% endfor %}
 </div>
 {% else %}
-<p class="warn">No cities match. Loosen the filters or add cities.</p>
+<p class="warn">{% if empty_list %}Add a city, or reset to the default list.{% else %}No cities match. Loosen the filters or add cities.{% endif %}</p>
 {% endif %}

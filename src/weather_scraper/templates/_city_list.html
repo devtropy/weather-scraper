@@ -1,0 +1,18 @@
+{# The editable city list. index.html renders it once; every /results response sends it again
+   out-of-band (hx-swap-oob), so the chips and the hidden `cities` value always match what the
+   server fetched. The Add button comes first so Enter in the text box adds, not removes. #}
+<div id="city-list" class="city-list"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <input type="hidden" name="cities" value="{{ names|join(',') }}">
+  <label class="grow">Add cities (comma-separated)
+    <input type="text" name="add" placeholder="Lisbon, Buenos Aires…" autocomplete="off">
+  </label>
+  <button type="submit">Add</button>
+  <button type="submit" name="reset" value="true" class="secondary">Reset to default</button>
+  <ul class="chips" aria-label="Cities">
+    {% for n in names %}
+    <li class="chip">{{ n }}<button type="submit" name="remove" value="{{ n }}" title="Remove {{ n }}" aria-label="Remove {{ n }}">×</button></li>
+    {% else %}
+    <li class="empty">No cities in the list.</li>
+    {% endfor %}
+  </ul>
+</div>
