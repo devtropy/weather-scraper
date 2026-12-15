@@ -5,6 +5,8 @@ Fetches current temperature, humidity and wind speed for a list of cities from
 ranking), prints it, and saves `weather_data.csv` plus bar charts. An optional FastAPI app
 serves the same CSV and charts over HTTP.
 
+Live demo: <https://singular.viniciusarre.dev>
+
 ## Run it
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/) (or plain pip, see below).
