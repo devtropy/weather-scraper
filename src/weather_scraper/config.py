@@ -3,6 +3,8 @@
 Open-Meteo's free tier needs no key, so every setting is optional. Copy `.env.example` to
 `.env` to change one. Variables already set in the real environment win over the file, so
 a deployment can override `.env` without editing it. The key never appears in the code.
+
+All durations are in seconds.
 """
 
 from __future__ import annotations
@@ -17,8 +19,8 @@ from dotenv import find_dotenv, load_dotenv
 @dataclass(frozen=True)
 class Settings:
     api_key: str | None  # OPEN_METEO_API_KEY: only for Open-Meteo's paid (commercial) plan
-    timeout_s: float  # WEATHER_TIMEOUT_S: per HTTP request
-    cache_ttl_s: float  # WEATHER_CACHE_TTL_S: how long the web app reuses a fetch
+    timeout: float  # WEATHER_TIMEOUT: seconds per HTTP request
+    cache_ttl: float  # WEATHER_CACHE_TTL: seconds the web app reuses a fetch
 
     # With a key, Open-Meteo serves the same API from its "customer-" hosts.
     @property
@@ -42,6 +44,6 @@ def get_settings() -> Settings:
     load_dotenv(find_dotenv(usecwd=True))  # override=False: real env vars take precedence
     return Settings(
         api_key=os.getenv("OPEN_METEO_API_KEY") or None,
-        timeout_s=float(os.getenv("WEATHER_TIMEOUT_S", "10")),
-        cache_ttl_s=float(os.getenv("WEATHER_CACHE_TTL_S", "300")),
+        timeout=float(os.getenv("WEATHER_TIMEOUT", "10")),
+        cache_ttl=float(os.getenv("WEATHER_CACHE_TTL", "300")),
     )

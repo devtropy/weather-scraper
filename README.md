@@ -37,8 +37,10 @@ cp .env.example .env
 | Variable | Default | Purpose |
 |---|---|---|
 | `OPEN_METEO_API_KEY` | empty | paid-plan key; when set, requests go to Open-Meteo's `customer-*` hosts |
-| `WEATHER_TIMEOUT_S` | `10` | seconds per HTTP request |
-| `WEATHER_CACHE_TTL_S` | `300` | how long the web app reuses a fetch |
+| `WEATHER_TIMEOUT` | `10` | seconds per HTTP request |
+| `WEATHER_CACHE_TTL` | `300` | seconds the web app reuses a fetch |
+
+All durations are in seconds.
 
 `.env` is git-ignored, so a key never ends up in the repository.
 

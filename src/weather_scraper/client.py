@@ -69,7 +69,7 @@ def fetch_current_weather(cities: list[City], session: requests.Session) -> list
         "temperature_unit": "celsius",
     }
     response = session.get(
-        settings.forecast_url, params=settings.authenticate(params), timeout=settings.timeout_s
+        settings.forecast_url, params=settings.authenticate(params), timeout=settings.timeout
     )
     response.raise_for_status()
     payload: Any = response.json()
@@ -111,7 +111,7 @@ def geocode(name: str, session: requests.Session) -> City:
     settings = get_settings()
     params: dict[str, str | int] = {"name": name, "count": 1, "language": "en", "format": "json"}
     response = session.get(
-        settings.geocoding_url, params=settings.authenticate(params), timeout=settings.timeout_s
+        settings.geocoding_url, params=settings.authenticate(params), timeout=settings.timeout
     )
     response.raise_for_status()
     matches = response.json().get("results") or []

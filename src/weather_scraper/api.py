@@ -48,7 +48,7 @@ from weather_scraper.processing import (
     summary,
 )
 
-CACHE_TTL_S = get_settings().cache_ttl_s
+CACHE_TTL = get_settings().cache_ttl
 CACHE_MAX_ENTRIES = 32
 MAX_CITIES = 25
 
@@ -102,7 +102,7 @@ def load(names: tuple[str, ...]) -> Snapshot:
     key = tuple(n.casefold() for n in names)
     with _lock:  # FastAPI runs sync endpoints in a thread pool, so guard the cache
         hit = _cache.get(key)
-        if hit and time.monotonic() - hit.fetched_at < CACHE_TTL_S:
+        if hit and time.monotonic() - hit.fetched_at < CACHE_TTL:
             _cache.move_to_end(key)
             return hit
     # Network calls happen outside the lock so one slow request doesn't block the others.
