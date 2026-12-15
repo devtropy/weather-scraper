@@ -1,7 +1,7 @@
 """HTTP access to Open-Meteo: current weather (forecast API) and city lookup (geocoding API).
 
-Both APIs are free and need no key, so there is no .env file. If a keyed provider were
-added later, its key would come from the environment, never from the code.
+Both APIs are free without a key. Endpoints, the optional key and the timeout come from
+`config.get_settings()`, which reads them from the environment or a `.env` file.
 """
 
 from __future__ import annotations
@@ -14,10 +14,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from weather_scraper.cities import CITIES, City
-
-FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
-TIMEOUT_S = 10
+from weather_scraper.config import get_settings
 
 # The fields we ask for. Open-Meteo returns wind speed in km/h unless told otherwise,
 # while the assignment assumes m/s, so we request m/s explicitly.
@@ -63,14 +60,17 @@ def fetch_current_weather(cities: list[City], session: requests.Session) -> list
     """
     if not cities:
         return []
-    params = {
+    settings = get_settings()
+    params: dict[str, str | int] = {
         "latitude": ",".join(str(c["Latitude"]) for c in cities),
         "longitude": ",".join(str(c["Longitude"]) for c in cities),
         "current": ",".join(CURRENT_FIELDS),
         "wind_speed_unit": "ms",
         "temperature_unit": "celsius",
     }
-    response = session.get(FORECAST_URL, params=params, timeout=TIMEOUT_S)
+    response = session.get(
+        settings.forecast_url, params=settings.authenticate(params), timeout=settings.timeout_s
+    )
     response.raise_for_status()
     payload: Any = response.json()
 
@@ -108,8 +108,11 @@ def geocode(name: str, session: requests.Session) -> City:
 
     Takes the top match, which Open-Meteo ranks by relevance and population.
     """
+    settings = get_settings()
     params: dict[str, str | int] = {"name": name, "count": 1, "language": "en", "format": "json"}
-    response = session.get(GEOCODING_URL, params=params, timeout=TIMEOUT_S)
+    response = session.get(
+        settings.geocoding_url, params=settings.authenticate(params), timeout=settings.timeout_s
+    )
     response.raise_for_status()
     matches = response.json().get("results") or []
     if not matches:
