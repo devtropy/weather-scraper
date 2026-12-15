@@ -15,8 +15,13 @@
 </div>
 <p class="actions"><a href="/weather.csv?{{ query }}" download>Download weather_data.csv</a></p>
 <div class="charts">
-  {% for m in metrics %}<img src="/charts/{{ m }}.png?{{ query }}" alt="{{ m }} by city" loading="lazy">{% endfor %}
+  {% for m in metrics %}
+  <figure>
+    <img src="/charts/{{ m }}.png?{{ query }}" alt="{{ m }} by city" loading="lazy">
+    <figcaption><a href="/charts/{{ m }}.png?{{ query }}&amp;download=true" download="{{ m }}.png">Download {{ m }}.png</a></figcaption>
+  </figure>
+  {% endfor %}
 </div>
 {% else %}
-<p class="warn">No cities to show.</p>
+<p class="warn">No cities match. Loosen the filters or add cities.</p>
 {% endif %}

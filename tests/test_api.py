@@ -80,3 +80,20 @@ def test_cache_avoids_refetch(client: TestClient, monkeypatch: pytest.MonkeyPatc
     client.get("/weather")
     monkeypatch.setattr(api, "fetch_current_weather", lambda *a: pytest.fail("refetched"))
     assert client.get("/weather.csv").status_code == 200
+
+
+def test_filters_apply_to_table_and_links(client: TestClient) -> None:
+    rows = client.get("/weather", params={"min_temp": "13", "cities": "Tokyo,London,Lisbon"})
+    assert [row["City"] for row in rows.json()] == ["Lisbon", "Tokyo"]
+    # An empty number input arrives as "" and means no limit.
+    assert len(client.get("/weather", params={"min_temp": "", "max_humidity": ""}).json()) == 2
+    assert client.get("/weather", params={"min_temp": "warm"}).status_code == 422
+    html = client.get("/results", params={"max_humidity": "65"}).text
+    assert "London" not in html and "max_humidity=65" in html
+
+
+def test_chart_download_sets_attachment(client: TestClient) -> None:
+    r = client.get("/charts/wind.png", params={"download": "true"})
+    assert r.headers["content-disposition"] == 'attachment; filename="wind.png"'
+    assert "content-disposition" not in client.get("/charts/wind.png").headers
+    assert 'download="wind.png"' in client.get("/results").text

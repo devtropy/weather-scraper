@@ -50,6 +50,18 @@ def build_dataframe(readings: Sequence[Reading]) -> pd.DataFrame:
     return df[COLUMNS]
 
 
+def filter_rows(
+    df: pd.DataFrame, min_temp_c: float | None = None, max_humidity: float | None = None
+) -> pd.DataFrame:
+    """Keep the cities that pass every threshold given; None means no limit on that metric."""
+    keep = pd.Series(True, index=df.index)
+    if min_temp_c is not None:
+        keep &= df[TEMP_C] >= min_temp_c
+    if max_humidity is not None:
+        keep &= df[HUMIDITY] <= max_humidity
+    return df[keep]
+
+
 def rank(df: pd.DataFrame, by: SortKey = "temperature", ascending: bool = False) -> pd.DataFrame:
     """Sort by the chosen metric and add a 1-based Rank column (ties share the best rank)."""
     column = SORT_COLUMNS[by]

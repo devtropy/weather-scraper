@@ -8,6 +8,7 @@ from weather_scraper.processing import (
     WIND_MPH,
     build_dataframe,
     celsius_to_fahrenheit,
+    filter_rows,
     ms_to_mph,
     rank,
     summary,
@@ -63,3 +64,12 @@ def test_summary_picks_extremes() -> None:
 def test_empty_readings_give_empty_frame() -> None:
     df = build_dataframe([])
     assert isinstance(df, pd.DataFrame) and df.empty
+
+
+def test_filter_rows_applies_every_threshold() -> None:
+    df = build_dataframe(
+        [Reading("Hot dry", 30, 20, 1), Reading("Hot wet", 30, 90, 1), Reading("Cold", 5, 20, 1)]
+    )
+    assert list(filter_rows(df, min_temp_c=20)["City"]) == ["Hot dry", "Hot wet"]
+    assert list(filter_rows(df, min_temp_c=20, max_humidity=50)["City"]) == ["Hot dry"]
+    assert len(filter_rows(df)) == 3  # no thresholds, no filtering

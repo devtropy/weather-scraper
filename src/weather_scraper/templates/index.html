@@ -19,7 +19,7 @@
     label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted); }
     label.grow { flex: 1 1 280px; }
     label.check { flex-direction:row; align-items:center; gap:6px; }
-    input[type=text], select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+    input[type=text], input[type=number], select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
     button { font:inherit; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
     .htmx-indicator { opacity:0; transition:opacity .2s; color:var(--muted); }
     .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity:1; }
@@ -38,6 +38,10 @@
     .actions a { color: var(--accent); }
     .warn { color: var(--warn); margin: 0 0 12px; }
     .charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; }
+    .charts figure { margin:0; }
+    .charts figcaption { margin-top:4px; font-size:.85rem; }
+    .charts figcaption a { color: var(--accent); }
+    input[type=number] { width: 7em; }
     .charts img { width:100%; height:auto; background:#fff; border-radius:10px; border:1px solid var(--line); }
   </style>
 </head>
@@ -59,6 +63,12 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" name="ascending" value="true"> Lowest first</label>
+    <label>Min temp (°C)
+      <input type="number" name="min_temp" step="any" placeholder="any">
+    </label>
+    <label>Max humidity (%)
+      <input type="number" name="max_humidity" step="any" min="0" max="100" placeholder="any">
+    </label>
     <button type="submit">Fetch</button>
     <span id="loading" class="htmx-indicator">Fetching…</span>
   </form>
