@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from weather_scraper import api
 from weather_scraper.cities import CITIES, City
-from weather_scraper.client import Reading, Resolved
+from weather_scraper.client import Reading, Resolved, WeatherAPIError
 
 WEATHER = {"Tokyo": (15.0, 60.0, 3.0), "London": (12.0, 70.0, 4.0), "Lisbon": (18.0, 55.0, 2.0)}
 
@@ -146,7 +146,7 @@ def test_cache_evicts_the_oldest_list(client: TestClient, monkeypatch: pytest.Mo
 
 def test_provider_error_is_a_502(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(*args: object) -> None:
-        raise api.WeatherAPIError("bad units")
+        raise WeatherAPIError("bad units")
 
     monkeypatch.setattr(api, "fetch_current_weather", boom)
     assert client.get("/weather").status_code == 502
